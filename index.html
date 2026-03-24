@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Pro</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  color: white;
+}
+
+.container {
+  background: #1e1e2f;
+  padding: 20px;
+  border-radius: 20px;
+  width: 90%;
+  max-width: 400px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+  from {opacity: 0; transform: translateY(20px);}
+  to {opacity: 1; transform: translateY(0);}
+}
+
+img {
+  width: 100%;
+  border-radius: 10px;
+  margin-bottom: 15px;
+}
+
+.btn {
+  background: #2d2d44;
+  border: none;
+  padding: 12px;
+  margin: 6px 0;
+  width: 100%;
+  color: white;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.btn:hover {
+  transform: scale(1.05);
+  background: #667eea;
+}
+
+.correct { background: #2ecc71 !important; }
+.wrong { background: #e74c3c !important; }
+
+.progress {
+  height: 10px;
+  background: #333;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: #667eea;
+  transition: 0.3s;
+}
+
+.timer {
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.feedback {
+  margin-top: 10px;
+  font-weight: bold;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+  <div class="progress">
+    <div class="progress-bar" id="progress"></div>
+  </div>
+
+  <div class="timer" id="timer"></div>
+
+  <img id="image" src="">
+
+  <h2 id="question"></h2>
+
+  <button class="btn" onclick="answer(0)" id="a"></button>
+  <button class="btn" onclick="answer(1)" id="b"></button>
+  <button class="btn" onclick="answer(2)" id="c"></button>
+  <button class="btn" onclick="answer(3)" id="d"></button>
+
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<!-- Sons -->
+<audio id="correctSound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+<audio id="wrongSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+<script>
+const questions = [
+  {
+    q: "Qual é o maior planeta?",
+    img: "https://upload.wikimedia.org/wikipedia/commons/e/e2/Jupiter.jpg",
+    options: ["Terra", "Marte", "Júpiter", "Vénus"],
+    correct: 2
+  },
+  {
+    q: "Quantos continentes existem?",
+    img: "https://upload.wikimedia.org/wikipedia/commons/8/80/World_map_-_low_resolution.svg",
+    options: ["5", "6", "7", "8"],
+    correct: 2
+  },
+  {
+    q: "Quem pintou a Mona Lisa?",
+    img: "https://upload.wikimedia.org/wikipedia/commons/6/6a/Mona_Lisa.jpg",
+    options: ["Van Gogh", "Picasso", "Da Vinci", "Michelangelo"],
+    correct: 2
+  }
+];
+
+let current = 0;
+let score = 0;
+let time = 10;
+let timer;
+
+function loadQuestion() {
+  reset();
+  time = 10;
+  startTimer();
+
+  let q = questions[current];
+
+  document.getElementById("question").innerText = q.q;
+  document.getElementById("image").src = q.img;
+
+  document.getElementById("a").innerText = q.options[0];
+  document.getElementById("b").innerText = q.options[1];
+  document.getElementById("c").innerText = q.options[2];
+  document.getElementById("d").innerText = q.options[3];
+
+  updateProgress();
+}
+
+function answer(i) {
+  clearInterval(timer);
+
+  let correct = questions[current].correct;
+  let buttons = document.querySelectorAll(".btn");
+
+  if(i === correct){
+    buttons[i].classList.add("correct");
+    document.getElementById("feedback").innerText = "✔ Correto!";
+    document.getElementById("correctSound").play();
+    score++;
+  } else {
+    buttons[i].classList.add("wrong");
+    buttons[correct].classList.add("correct");
+    document.getElementById("feedback").innerText = "❌ Errado!";
+    document.getElementById("wrongSound").play();
+  }
+
+  setTimeout(nextQuestion, 1200);
+}
+
+function nextQuestion() {
+  current++;
+  if(current < questions.length){
+    loadQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.querySelector(".container").innerHTML = `
+    <h2>Pontuação: ${score}/${questions.length}</h2>
+    <p>${getMessage()}</p>
+    <button class="btn" onclick="location.reload()">🔁 Recomeçar</button>
+  `;
+}
+
+function getMessage() {
+  if(score === questions.length) return "Génio absoluto 😎";
+  if(score >= 2) return "Muito bom 👏";
+  return "Dá para melhorar 😅";
+}
+
+function startTimer() {
+  updateTimer();
+
+  timer = setInterval(() => {
+    time--;
+    updateTimer();
+
+    if(time === 0){
+      clearInterval(timer);
+      document.getElementById("feedback").innerText = "⏱ Tempo esgotado!";
+      setTimeout(nextQuestion, 1000);
+    }
+  }, 1000);
+}
+
+function updateTimer() {
+  document.getElementById("timer").innerText = "Tempo: " + time + "s";
+}
+
+function updateProgress() {
+  let percent = ((current + 1) / questions.length) * 100;
+  document.getElementById("progress").style.width = percent + "%";
+}
+
+function reset() {
+  document.getElementById("feedback").innerText = "";
+  document.querySelectorAll(".btn").forEach(btn => {
+    btn.classList.remove("correct", "wrong");
+  });
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
